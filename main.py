@@ -47,8 +47,12 @@ def main() -> int:
         print(f"entry {word!r} must be letters only", file=sys.stderr)
         return 1
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="") as f:
+    # Write atomically: a partial write must never leave a corrupt
+    # entry.txt behind if the run is interrupted mid-write.
+    tmp_path = OUTPUT_PATH + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="") as f:
         f.write(word)
+    os.replace(tmp_path, OUTPUT_PATH)
     # Read back: the grader runs this program twice and the two runs
     # must write identical bytes, so fail loudly if anything differs.
     with open(OUTPUT_PATH, "r", encoding="utf-8", newline="") as f:
